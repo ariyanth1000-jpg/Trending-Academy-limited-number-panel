@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Live OTP Panel</title>
+    <title>TA Live System</title>
     <style>
         /* থিম ভেরিয়েবল (লাইট ও ডার্ক মোডের জন্য) */
         :root {
@@ -12,14 +12,16 @@
             --card-bg: #fafafa;
             --card-border: #e0e0e0;
             --meta-color: #555;
-            --number-color: #007bff;
-            --otp-color: #d9534f;
+            --number-color: #0056b3;
+            --otp-color: #007bff; /* কোডের কালার নীল করা হয়েছে */
             --msg-bg: #fff;
             --msg-border: #ddd;
             --msg-text: #666;
             --search-bg: #fff;
             --search-border: #ccc;
             --search-text: #333;
+            --btn-bg: #0056b3;
+            --btn-text: #fff;
         }
 
         body.dark-mode {
@@ -29,13 +31,15 @@
             --card-border: #333;
             --meta-color: #aaa;
             --number-color: #4da3ff;
-            --otp-color: #ff6b6b;
+            --otp-color: #4da3ff; /* ডার্ক মোডে কোডের কালার */
             --msg-bg: #2a2a2a;
             --msg-border: #444;
             --msg-text: #ccc;
             --search-bg: #2a2a2a;
             --search-border: #444;
             --search-text: #fff;
+            --btn-bg: #4da3ff;
+            --btn-text: #000;
         }
 
         body { 
@@ -50,7 +54,7 @@
         .container { max-width: 800px; margin: auto; background: var(--card-bg); padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); transition: background-color 0.3s; }
         
         .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: nowrap; gap: 10px; margin-bottom: 20px;}
-        h2 { margin: 0; color: var(--text-color); display: flex; align-items: center; gap: 8px; font-size: 1.2rem; white-space: nowrap;}
+        h2 { margin: 0; color: var(--text-color); display: flex; align-items: center; gap: 8px; font-size: 1.3rem; white-space: nowrap;}
         
         .badge { font-size: 12px; background: #f0ad4e; color: white; padding: 4px 10px; border-radius: 20px; font-weight: bold; white-space: nowrap;}
         
@@ -58,32 +62,46 @@
         .theme-btn { background: none; border: 1px solid var(--search-border); border-radius: 50%; width: 35px; height: 35px; cursor: pointer; font-size: 16px; display: flex; justify-content: center; align-items: center; color: var(--text-color); transition: 0.2s;}
         .theme-btn:hover { background: var(--search-border); }
 
-        /* সার্চ বক্স */
-        .search-box { width: 100%; padding: 12px; font-size: 16px; border: 1px solid var(--search-border); background-color: var(--search-bg); color: var(--search-text); border-radius: 6px; box-sizing: border-box; margin-bottom: 20px; outline: none; transition: 0.3s;}
+        /* সার্চ বক্স কন্টেইনার */
+        .search-container { position: relative; width: 100%; margin-bottom: 20px; }
+        
+        .search-box { width: 100%; padding: 12px 40px 12px 12px; font-size: 16px; border: 1px solid var(--search-border); background-color: var(--search-bg); color: var(--search-text); border-radius: 6px; box-sizing: border-box; outline: none; transition: 0.3s;}
         .search-box:focus { border-color: #5bc0de; box-shadow: 0 0 5px rgba(91, 192, 222, 0.5);}
+
+        /* ক্রস আইকন (সার্চ ক্লিয়ার করার জন্য) */
+        .clear-btn { 
+            position: absolute; right: 12px; top: 50%; transform: translateY(-50%); 
+            background: none; border: none; font-size: 16px; cursor: pointer; 
+            color: var(--meta-color); display: none; /* শুরুতে হাইড থাকবে */
+        }
+        .clear-btn:hover { color: #d9534f; }
 
         .otp-card { border: 1px solid var(--card-border); padding: 15px; margin-bottom: 15px; border-radius: 8px; background: var(--card-bg); transition: 0.2s; }
         
         /* নাম্বার এবং টাইম এক লাইনে রাখার স্টাইল */
-        .meta { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; overflow: hidden; }
+        .meta { display: flex; align-items: center; margin-bottom: 15px; overflow: hidden; width: 100%; }
         .number-time { 
-            font-size: 14px; 
+            font-size: 16px; /* লেখার সাইজ বড় করা হয়েছে */
             font-weight: bold; 
             color: var(--number-color); 
-            white-space: nowrap; /* টেক্সট ভাঙতে দেবে না */
-            text-overflow: ellipsis; /* জায়গা না হলে ... দেখাবে */
+            white-space: nowrap; /* টেক্সট কখনো ভাঙবে না */
             overflow: hidden;
+            text-overflow: ellipsis; 
             cursor: pointer; 
-            padding: 2px 5px; 
+            padding: 8px 10px; 
             border-radius: 4px; 
             background: rgba(0, 123, 255, 0.1);
             transition: 0.2s;
+            width: 100%; /* পুরো লাইন জুড়ে থাকবে */
+            display: block;
         }
         .number-time:hover { background: rgba(0, 123, 255, 0.2); }
         
-        /* OTP এবং কপি বাটন */
-        .otp-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 15px 0; }
+        /* OTP এবং কপি বাটন মাঝখানে রাখার স্টাইল */
+        .otp-row { display: flex; align-items: center; justify-content: center; gap: 20px; margin: 15px 0; }
+        
         .otp-code { font-size: 28px; font-weight: bold; color: var(--otp-color); letter-spacing: 2px; }
+        
         .copy-btn { background-color: #28a745; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-size: 14px; font-weight: bold; transition: 0.2s; white-space: nowrap;}
         .copy-btn:hover { background-color: #218838; }
         .copy-btn:active { transform: scale(0.95); }
@@ -114,7 +132,7 @@
             border-radius: 5px;
             padding: 10px 20px;
             position: fixed;
-            z-index: 1;
+            z-index: 100;
             left: 50%;
             bottom: 30px;
             transform: translateX(-50%);
@@ -127,11 +145,11 @@
         /* মোবাইলের জন্য রেসপন্সিভ ডিজাইন */
         @media (max-width: 480px) {
             .container { padding: 15px; }
-            h2 { font-size: 1rem; }
-            .number-time { font-size: 12px; }
-            .otp-code { font-size: 22px; }
-            .copy-btn { padding: 6px 10px; font-size: 12px; }
-            .msg-text { font-size: 12px; }
+            h2 { font-size: 1.1rem; }
+            .number-time { font-size: 14px; } /* মোবাইলে একটু ছোট হবে যাতে এক লাইনে থাকে */
+            .otp-code { font-size: 24px; }
+            .copy-btn { padding: 6px 10px; font-size: 13px; }
+            .msg-text { font-size: 13px; }
         }
     </style>
 </head>
@@ -139,7 +157,8 @@
 
     <div class="container">
         <div class="header">
-            <h2>📩 Live OTP Panel</h2>
+            <!-- নাম পরিবর্তন করে TA Live System করা হয়েছে -->
+            <h2>🛡️ TA Live System</h2>
             <div style="display: flex; align-items: center; gap: 10px;">
                 <span id="status-badge" class="badge">Loading...</span>
                 <!-- লাইট/ডার্ক মোড টগল বাটন -->
@@ -147,7 +166,11 @@
             </div>
         </div>
 
-        <input type="text" id="searchInput" class="search-box" placeholder="🔍 Search by Number (e.g. 503698...)">
+        <!-- সার্চ বক্স এবং ক্রস বাটন -->
+        <div class="search-container">
+            <input type="text" id="searchInput" class="search-box" placeholder="Search here...">
+            <button class="clear-btn" id="clearBtn" title="Clear Search">❌</button>
+        </div>
 
         <div id="otp-list">
             <p class="loading-text">Fetching messages...</p>
@@ -160,6 +183,8 @@
     <script>
         let allOtps = []; 
         const themeBtn = document.getElementById('themeToggle');
+        const searchInput = document.getElementById('searchInput');
+        const clearBtn = document.getElementById('clearBtn');
 
         // থিম চেক করা (লোকাল স্টোরেজ থেকে)
         if (localStorage.getItem('theme') === 'dark') {
@@ -245,7 +270,6 @@
                     const card = document.createElement('div');
                     card.className = 'otp-card';
                     
-                    const btnId = 'btn-' + Math.random().toString(36).substr(2, 9);
                     const timeStr = new Date(item.received_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
 
                     // পুরো মেসেজটি কপি করার জন্য সেফভাবে স্ট্রিং রিপ্লেস করা
@@ -253,14 +277,14 @@
 
                     card.innerHTML = `
                         <div class="meta">
-                            <!-- নাম্বারের উপর ক্লিক করলে কপি হবে -->
+                            <!-- নাম্বারের উপর ক্লিক করলে শুধু নাম্বার কপি হবে -->
                             <span class="number-time" onclick="copyTextToClipboard('${item.number}')" title="Click to copy number">
                                 ✆ ${item.number} | ${timeStr}
                             </span>
                         </div>
                         <div class="otp-row">
                             <div class="otp-code">${otpCode}</div>
-                            ${otpCode !== "Not Found" ? `<button class="copy-btn" id="${btnId}" onclick="copyTextToClipboard('${otpCode}')">📋 Copy</button>` : ''}
+                            ${otpCode !== "Not Found" ? `<button class="copy-btn" onclick="copyTextToClipboard('${otpCode}')">📋 Copy</button>` : ''}
                         </div>
                         <!-- পুরো মেসেজের উপর ক্লিক করলে পুরোটা কপি হবে -->
                         <div class="msg-text" onclick="copyTextToClipboard('${safeFullMessage}')" title="Click to copy full message">
@@ -276,8 +300,15 @@
 
         // ফিল্টার করার ফাংশন
         function filterOtps() {
-            const searchTerm = document.getElementById('searchInput').value.trim().toLowerCase();
+            const searchTerm = searchInput.value.trim().toLowerCase();
             const badge = document.getElementById('status-badge');
+
+            // সার্চ বক্সে কিছু লেখা থাকলে ক্রস বাটন দেখাবে, না থাকলে হাইড থাকবে
+            if (searchTerm.length > 0) {
+                clearBtn.style.display = 'block';
+            } else {
+                clearBtn.style.display = 'none';
+            }
 
             if (searchTerm === '') {
                 badge.innerText = `Total: ${allOtps.length}`;
@@ -294,6 +325,13 @@
             renderOtps(filtered);
         }
 
+        // সার্চ বক্স ক্লিয়ার করার ফাংশন
+        clearBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            filterOtps(); // ক্লিয়ার করার পর আবার সব ডাটা দেখাবে
+            searchInput.focus(); // কার্সার আবার বক্সে ফোকাস হবে
+        });
+
         // ডাটা ফেচ করার ফাংশন
         async function fetchOtps() {
             try {
@@ -302,14 +340,14 @@
                 
                 if (result.success) {
                     allOtps = result.data;
-                    filterOtps();
+                    filterOtps(); // ফিল্টার অবস্থা বজায় রেখে নতুন ডাটা রেন্ডার করবে
                 }
             } catch (error) {
                 console.error("Error fetching OTPs:", error);
             }
         }
 
-        document.getElementById('searchInput').addEventListener('input', filterOtps);
+        searchInput.addEventListener('input', filterOtps);
 
         setInterval(fetchOtps, 5000);
         fetchOtps();
