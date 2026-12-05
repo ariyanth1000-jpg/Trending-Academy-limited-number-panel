@@ -1,20 +1,12 @@
 services:
   - type: web
-    name: ivas-dashboard
-    runtime: node
+    name: otp-panel
+    env: node
     plan: free
     buildCommand: npm install
     startCommand: npm start
     envVars:
+      - key: IVASMS_API_KEY
+        sync: false # Render ড্যাশবোর্ডে ম্যানুয়ালি API Key বসাতে হবে
       - key: NODE_VERSION
-        value: "20"
-      - key: IVAS_KEY
-        sync: false
-      - key: DASHBOARD_PASSWORD
-        sync: false
-      - key: DB_PATH
-        value: /tmp/ivas.db
-      - key: POLL_INTERVAL_MS
-        value: "60000"
-      - key: AUTO_POLL
-        value: "false"
+        value: 20.11.0
