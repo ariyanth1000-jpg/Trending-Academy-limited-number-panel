@@ -5,42 +5,148 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Live OTP Panel</title>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f9; margin: 0; padding: 20px; }
-        .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        /* থিম ভেরিয়েবল (লাইট ও ডার্ক মোডের জন্য) */
+        :root {
+            --bg-color: #f4f4f9;
+            --text-color: #333;
+            --card-bg: #fafafa;
+            --card-border: #e0e0e0;
+            --meta-color: #555;
+            --number-color: #007bff;
+            --otp-color: #d9534f;
+            --msg-bg: #fff;
+            --msg-border: #ddd;
+            --msg-text: #666;
+            --search-bg: #fff;
+            --search-border: #ccc;
+            --search-text: #333;
+        }
+
+        body.dark-mode {
+            --bg-color: #121212;
+            --text-color: #f1f1f1;
+            --card-bg: #1e1e1e;
+            --card-border: #333;
+            --meta-color: #aaa;
+            --number-color: #4da3ff;
+            --otp-color: #ff6b6b;
+            --msg-bg: #2a2a2a;
+            --msg-border: #444;
+            --msg-text: #ccc;
+            --search-bg: #2a2a2a;
+            --search-border: #444;
+            --search-text: #fff;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: var(--bg-color); 
+            color: var(--text-color);
+            margin: 0; 
+            padding: 20px; 
+            transition: background-color 0.3s, color 0.3s;
+        }
         
-        .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;}
-        h2 { margin: 0; color: #333; display: flex; align-items: center; gap: 10px;}
-        .badge { font-size: 13px; background: #f0ad4e; color: white; padding: 5px 12px; border-radius: 20px; font-weight: bold;}
+        .container { max-width: 800px; margin: auto; background: var(--card-bg); padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); transition: background-color 0.3s; }
         
-        /* সার্চ বক্সের ডিজাইন */
-        .search-box { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; margin-bottom: 20px; outline: none; transition: 0.3s;}
+        .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: nowrap; gap: 10px; margin-bottom: 20px;}
+        h2 { margin: 0; color: var(--text-color); display: flex; align-items: center; gap: 8px; font-size: 1.2rem; white-space: nowrap;}
+        
+        .badge { font-size: 12px; background: #f0ad4e; color: white; padding: 4px 10px; border-radius: 20px; font-weight: bold; white-space: nowrap;}
+        
+        /* লাইট/ডার্ক মোড বাটন */
+        .theme-btn { background: none; border: 1px solid var(--search-border); border-radius: 50%; width: 35px; height: 35px; cursor: pointer; font-size: 16px; display: flex; justify-content: center; align-items: center; color: var(--text-color); transition: 0.2s;}
+        .theme-btn:hover { background: var(--search-border); }
+
+        /* সার্চ বক্স */
+        .search-box { width: 100%; padding: 12px; font-size: 16px; border: 1px solid var(--search-border); background-color: var(--search-bg); color: var(--search-text); border-radius: 6px; box-sizing: border-box; margin-bottom: 20px; outline: none; transition: 0.3s;}
         .search-box:focus { border-color: #5bc0de; box-shadow: 0 0 5px rgba(91, 192, 222, 0.5);}
 
-        .otp-card { border: 1px solid #e0e0e0; padding: 15px; margin-bottom: 15px; border-radius: 8px; background: #fafafa; transition: 0.2s; }
-        .otp-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .otp-card { border: 1px solid var(--card-border); padding: 15px; margin-bottom: 15px; border-radius: 8px; background: var(--card-bg); transition: 0.2s; }
         
-        .meta { font-size: 14px; color: #555; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;}
-        .number { font-weight: bold; color: #007bff; font-size: 16px;}
+        /* নাম্বার এবং টাইম এক লাইনে রাখার স্টাইল */
+        .meta { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; overflow: hidden; }
+        .number-time { 
+            font-size: 14px; 
+            font-weight: bold; 
+            color: var(--number-color); 
+            white-space: nowrap; /* টেক্সট ভাঙতে দেবে না */
+            text-overflow: ellipsis; /* জায়গা না হলে ... দেখাবে */
+            overflow: hidden;
+            cursor: pointer; 
+            padding: 2px 5px; 
+            border-radius: 4px; 
+            background: rgba(0, 123, 255, 0.1);
+            transition: 0.2s;
+        }
+        .number-time:hover { background: rgba(0, 123, 255, 0.2); }
         
-        /* OTP এবং কপি বাটনের ডিজাইন */
-        .otp-row { display: flex; align-items: center; gap: 15px; margin: 15px 0; }
-        .otp-code { font-size: 28px; font-weight: bold; color: #d9534f; letter-spacing: 2px; }
-        .copy-btn { background-color: #28a745; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-size: 14px; font-weight: bold; transition: 0.2s;}
+        /* OTP এবং কপি বাটন */
+        .otp-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 15px 0; }
+        .otp-code { font-size: 28px; font-weight: bold; color: var(--otp-color); letter-spacing: 2px; }
+        .copy-btn { background-color: #28a745; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-size: 14px; font-weight: bold; transition: 0.2s; white-space: nowrap;}
         .copy-btn:hover { background-color: #218838; }
         .copy-btn:active { transform: scale(0.95); }
 
-        .msg-text { font-size: 14px; color: #666; background: #fff; padding: 10px; border-radius: 5px; border: 1px dashed #ddd; word-break: break-all;}
-        .loading-text { text-align: center; color: #666; margin-top: 20px; font-style: italic;}
+        /* পুরো মেসেজ বক্স (ক্লিক করলে কপি হবে) */
+        .msg-text { 
+            font-size: 14px; 
+            color: var(--msg-text); 
+            background: var(--msg-bg); 
+            padding: 12px; 
+            border-radius: 6px; 
+            border: 1px dashed var(--msg-border); 
+            word-break: break-all; 
+            cursor: pointer; 
+            transition: 0.2s;
+        }
+        .msg-text:hover { border-color: #5bc0de; background: var(--bg-color); }
+        
+        .loading-text { text-align: center; color: var(--meta-color); margin-top: 20px; font-style: italic;}
+
+        /* টোস্ট মেসেজ (কপি হলে যা দেখাবে) */
+        #toast {
+            visibility: hidden;
+            min-width: 200px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 5px;
+            padding: 10px 20px;
+            position: fixed;
+            z-index: 1;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s;
+        }
+        #toast.show { visibility: visible; opacity: 1; bottom: 50px; }
+
+        /* মোবাইলের জন্য রেসপন্সিভ ডিজাইন */
+        @media (max-width: 480px) {
+            .container { padding: 15px; }
+            h2 { font-size: 1rem; }
+            .number-time { font-size: 12px; }
+            .otp-code { font-size: 22px; }
+            .copy-btn { padding: 6px 10px; font-size: 12px; }
+            .msg-text { font-size: 12px; }
+        }
     </style>
 </head>
 <body>
+
     <div class="container">
         <div class="header">
             <h2>📩 Live OTP Panel</h2>
-            <span id="status-badge" class="badge">Loading...</span>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span id="status-badge" class="badge">Loading...</span>
+                <!-- লাইট/ডার্ক মোড টগল বাটন -->
+                <button class="theme-btn" id="themeToggle" title="Toggle Theme">🌙</button>
+            </div>
         </div>
 
-        <!-- সার্চ বক্স -->
         <input type="text" id="searchInput" class="search-box" placeholder="🔍 Search by Number (e.g. 503698...)">
 
         <div id="otp-list">
@@ -48,27 +154,83 @@
         </div>
     </div>
 
-    <script>
-        // সার্ভার থেকে আসা সব ডাটা এখানে জমা থাকবে
-        let allOtps = []; 
+    <!-- কপি করার নোটিফিকেশন -->
+    <div id="toast">Copied!</div>
 
-        // OTP এক্সট্রাক্ট করার আপডেট করা ফাংশন
+    <script>
+        let allOtps = []; 
+        const themeBtn = document.getElementById('themeToggle');
+
+        // থিম চেক করা (লোকাল স্টোরেজ থেকে)
+        if (localStorage.getItem('theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+            themeBtn.innerText = '☀️';
+        }
+
+        // থিম টগল করার ফাংশন
+        themeBtn.addEventListener('click', () => {
+            document.body.classList.toggle('dark-mode');
+            if (document.body.classList.contains('dark-mode')) {
+                localStorage.setItem('theme', 'dark');
+                themeBtn.innerText = '☀️';
+            } else {
+                localStorage.setItem('theme', 'light');
+                themeBtn.innerText = '🌙';
+            }
+        });
+
+        // OTP এক্সট্রাক্ট করার ফাংশন
         function extractOTP(text) {
-            // মেসেজের শুরুতে "<#> " থাকলে সেটি বাদ দেওয়া
             let cleanText = text.replace(/^<#>\s*/, ''); 
-            
-            // মেসেজের শুরু থেকে টানা সংখ্যা এবং তার পরের স্পেস ও সংখ্যা খোঁজা
-            // উদাহরণ: "727 727 is..." অথবা "098 723 is..."
             const match = cleanText.match(/^(\d{3,4})\s+(\d{3,4})/); 
-            
             if (match) {
-                // যদি দুই ভাগে সংখ্যা পাওয়া যায়, তবে সেগুলো জোড়া লাগিয়ে দিবে (যেমন: 727727)
                 return match[1] + match[2]; 
             } else {
-                // যদি একটাই টানা সংখ্যা থাকে (যেমন: 123456)
                 const singleMatch = cleanText.match(/^\d{3,8}/);
                 return singleMatch ? singleMatch[0] : "Not Found";
             }
+        }
+
+        // টোস্ট নোটিফিকেশন দেখানোর ফাংশন
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            toast.className = "show";
+            setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 2000);
+        }
+
+        // টেক্সট কপি করার মেইন ফাংশন
+        function copyTextToClipboard(text) {
+            if(navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast("✅ Copied to clipboard!");
+                }).catch(err => {
+                    console.error('Clipboard error:', err);
+                    fallbackCopyTextToClipboard(text);
+                });
+            } else {
+                fallbackCopyTextToClipboard(text);
+            }
+        }
+
+        // পুরাতন ব্রাউজারের জন্য ফলব্যাক কপি ফাংশন
+        function fallbackCopyTextToClipboard(text) {
+            var textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.top = "0";
+            textArea.style.left = "0";
+            textArea.style.position = "fixed";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                var successful = document.execCommand('copy');
+                showToast(successful ? "✅ Copied to clipboard!" : "❌ Copy failed");
+            } catch (err) {
+                console.error('Fallback: Oops, unable to copy', err);
+                showToast("❌ Copy failed");
+            }
+            document.body.removeChild(textArea);
         }
 
         // ডাটা রেন্ডার করার ফাংশন
@@ -83,20 +245,27 @@
                     const card = document.createElement('div');
                     card.className = 'otp-card';
                     
-                    // কপি বাটনের আইডি ইউনিক করার জন্য
                     const btnId = 'btn-' + Math.random().toString(36).substr(2, 9);
+                    const timeStr = new Date(item.received_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+
+                    // পুরো মেসেজটি কপি করার জন্য সেফভাবে স্ট্রিং রিপ্লেস করা
+                    const safeFullMessage = item.message.replace(/'/g, "\\'").replace(/"/g, '&quot;');
 
                     card.innerHTML = `
                         <div class="meta">
-                            <span class="number">📱 ${item.number}</span> 
-                            <span>| ${item.source || 'Unknown'}</span> 
-                            <span>| ${new Date(item.received_at).toLocaleTimeString()}</span>
+                            <!-- নাম্বারের উপর ক্লিক করলে কপি হবে -->
+                            <span class="number-time" onclick="copyTextToClipboard('${item.number}')" title="Click to copy number">
+                                ✆ ${item.number} | ${timeStr}
+                            </span>
                         </div>
                         <div class="otp-row">
                             <div class="otp-code">${otpCode}</div>
-                            ${otpCode !== "Not Found" ? `<button class="copy-btn" id="${btnId}" onclick="copyCode('${otpCode}', '${btnId}')">📋 Copy</button>` : ''}
+                            ${otpCode !== "Not Found" ? `<button class="copy-btn" id="${btnId}" onclick="copyTextToClipboard('${otpCode}')">📋 Copy</button>` : ''}
                         </div>
-                        <div class="msg-text">💬 ${item.message}</div>
+                        <!-- পুরো মেসেজের উপর ক্লিক করলে পুরোটা কপি হবে -->
+                        <div class="msg-text" onclick="copyTextToClipboard('${safeFullMessage}')" title="Click to copy full message">
+                            💬 ${item.message}
+                        </div>
                     `;
                     listDiv.appendChild(card);
                 });
@@ -105,19 +274,17 @@
             }
         }
 
-        // ডাটা ফিল্টার করার ফাংশন (সার্চ বক্সের জন্য)
+        // ফিল্টার করার ফাংশন
         function filterOtps() {
             const searchTerm = document.getElementById('searchInput').value.trim().toLowerCase();
             const badge = document.getElementById('status-badge');
 
-            // যদি সার্চ বক্স খালি থাকে, সব ডাটা দেখাবে
             if (searchTerm === '') {
                 badge.innerText = `Total: ${allOtps.length}`;
                 renderOtps(allOtps);
                 return;
             }
 
-            // নাম্বার দিয়ে ফিল্টার করা
             const filtered = allOtps.filter(item => 
                 item.number.toLowerCase().includes(searchTerm) || 
                 (item.source && item.source.toLowerCase().includes(searchTerm))
@@ -127,25 +294,7 @@
             renderOtps(filtered);
         }
 
-        // কোড কপি করার ফাংশন
-        function copyCode(code, btnId) {
-            navigator.clipboard.writeText(code).then(() => {
-                const btn = document.getElementById(btnId);
-                const originalText = btn.innerHTML;
-                btn.innerHTML = '✅ Copied!';
-                btn.style.backgroundColor = '#17a2b8'; 
-                
-                setTimeout(() => {
-                    btn.innerHTML = originalText;
-                    btn.style.backgroundColor = '#28a745';
-                }, 2000);
-            }).catch(err => {
-                console.error('Failed to copy: ', err);
-                alert('Could not copy code. Please select and copy manually.');
-            });
-        }
-
-        // সার্ভার থেকে ডাটা নিয়ে আসার ফাংশন
+        // ডাটা ফেচ করার ফাংশন
         async function fetchOtps() {
             try {
                 const response = await fetch('/api/otps');
@@ -160,13 +309,9 @@
             }
         }
 
-        // সার্চ বক্সে টাইপ করলে সাথে সাথে ফিল্টার হবে
         document.getElementById('searchInput').addEventListener('input', filterOtps);
 
-        // প্রতি ৫ সেকেন্ড পর পর নতুন OTP চেক করবে
         setInterval(fetchOtps, 5000);
-        
-        // প্রথমবার লোড হলে চেক করবে
         fetchOtps();
     </script>
 </body>
