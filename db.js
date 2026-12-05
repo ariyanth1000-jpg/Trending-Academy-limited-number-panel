@@ -1,14 +1,17 @@
 const fs = require('fs');
 const path = require('path');
 
-const DB_FILE = path.join(__dirname, 'otp_data.json');
+// Render Environment Variable থেকে DB_PATH নেওয়া হচ্ছে, না থাকলে লোকাল ফাইল ব্যবহার করবে
+const DB_FILE = process.env.DB_PATH || path.join(__dirname, 'otp_data.json');
 
 // ডাটাবেস ফাইল লোড করা
 function loadDb() {
     if (fs.existsSync(DB_FILE)) {
         try {
-            return JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+            const data = fs.readFileSync(DB_FILE, 'utf8');
+            return data ? JSON.parse(data) : [];
         } catch (e) {
+            console.error("Error reading DB file:", e);
             return [];
         }
     }
@@ -17,7 +20,11 @@ function loadDb() {
 
 // ডাটাবেস ফাইলে সেভ করা
 function saveDb(data) {
-    fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
+    try {
+        fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
+    } catch (e) {
+        console.error("Error writing to DB file:", e);
+    }
 }
 
 function saveOtp(newOtp) {
