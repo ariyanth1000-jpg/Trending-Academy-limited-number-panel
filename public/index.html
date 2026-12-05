@@ -5,69 +5,168 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Live OTP Panel</title>
     <style>
-        body { font-family: Arial, sans-serif; background-color: #f4f4f9; margin: 0; padding: 20px; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f9; margin: 0; padding: 20px; }
         .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
-        h2 { text-align: center; color: #333; display: flex; justify-content: center; align-items: center; gap: 10px;}
-        .otp-card { border: 1px solid #ddd; padding: 15px; margin-bottom: 10px; border-radius: 5px; background: #fafafa; }
-        .otp-code { font-size: 24px; font-weight: bold; color: #d9534f; letter-spacing: 2px; margin: 10px 0; }
-        .meta { font-size: 12px; color: #777; }
-        .number { font-weight: bold; color: #5bc0de; }
-        .status { display: inline-block; padding: 2px 8px; background: #5cb85c; color: white; border-radius: 4px; font-size: 12px; }
-        .badge { font-size: 12px; background: #f0ad4e; color: white; padding: 4px 10px; border-radius: 10px;}
+        
+        .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;}
+        h2 { margin: 0; color: #333; display: flex; align-items: center; gap: 10px;}
+        .badge { font-size: 13px; background: #f0ad4e; color: white; padding: 5px 12px; border-radius: 20px; font-weight: bold;}
+        
+        /* সার্চ বক্সের ডিজাইন */
+        .search-box { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; margin-bottom: 20px; outline: none; transition: 0.3s;}
+        .search-box:focus { border-color: #5bc0de; box-shadow: 0 0 5px rgba(91, 192, 222, 0.5);}
+
+        .otp-card { border: 1px solid #e0e0e0; padding: 15px; margin-bottom: 15px; border-radius: 8px; background: #fafafa; transition: 0.2s; }
+        .otp-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        
+        .meta { font-size: 14px; color: #555; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;}
+        .number { font-weight: bold; color: #007bff; font-size: 16px;}
+        
+        /* OTP এবং কপি বাটনের ডিজাইন */
+        .otp-row { display: flex; align-items: center; gap: 15px; margin: 15px 0; }
+        .otp-code { font-size: 28px; font-weight: bold; color: #d9534f; letter-spacing: 2px; }
+        .copy-btn { background-color: #28a745; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-size: 14px; font-weight: bold; transition: 0.2s;}
+        .copy-btn:hover { background-color: #218838; }
+        .copy-btn:active { transform: scale(0.95); }
+
+        .msg-text { font-size: 14px; color: #666; background: #fff; padding: 10px; border-radius: 5px; border: 1px dashed #ddd; word-break: break-all;}
         .loading-text { text-align: center; color: #666; margin-top: 20px; font-style: italic;}
     </style>
 </head>
 <body>
     <div class="container">
-        <h2>📩 Live OTP Panel <span id="status-badge" class="badge">Loading...</span></h2>
+        <div class="header">
+            <h2>📩 Live OTP Panel</h2>
+            <span id="status-badge" class="badge">Loading...</span>
+        </div>
+
+        <!-- সার্চ বক্স -->
+        <input type="text" id="searchInput" class="search-box" placeholder="🔍 Search by Number (e.g. 503698...)">
+
         <div id="otp-list">
             <p class="loading-text">Fetching messages...</p>
         </div>
     </div>
 
     <script>
+        // সার্ভার থেকে আসা সব ডাটা এখানে জমা থাকবে
+        let allOtps = []; 
+
+        // OTP এক্সট্রাক্ট করার আপডেট করা ফাংশন
         function extractOTP(text) {
-            const match = text.match(/\b\d{4,8}\b/g);
-            return match ? match[0] : "Code Not Found";
+            // মেসেজের শুরুতে "<#> " থাকলে সেটি বাদ দেওয়া
+            let cleanText = text.replace(/^<#>\s*/, ''); 
+            
+            // মেসেজের শুরু থেকে টানা সংখ্যা এবং তার পরের স্পেস ও সংখ্যা খোঁজা
+            // উদাহরণ: "727 727 is..." অথবা "098 723 is..."
+            const match = cleanText.match(/^(\d{3,4})\s+(\d{3,4})/); 
+            
+            if (match) {
+                // যদি দুই ভাগে সংখ্যা পাওয়া যায়, তবে সেগুলো জোড়া লাগিয়ে দিবে (যেমন: 727727)
+                return match[1] + match[2]; 
+            } else {
+                // যদি একটাই টানা সংখ্যা থাকে (যেমন: 123456)
+                const singleMatch = cleanText.match(/^\d{3,8}/);
+                return singleMatch ? singleMatch[0] : "Not Found";
+            }
         }
 
+        // ডাটা রেন্ডার করার ফাংশন
+        function renderOtps(data) {
+            const listDiv = document.getElementById('otp-list');
+            
+            if (data.length > 0) {
+                listDiv.innerHTML = '';
+                
+                data.forEach(item => {
+                    const otpCode = extractOTP(item.message);
+                    const card = document.createElement('div');
+                    card.className = 'otp-card';
+                    
+                    // কপি বাটনের আইডি ইউনিক করার জন্য
+                    const btnId = 'btn-' + Math.random().toString(36).substr(2, 9);
+
+                    card.innerHTML = `
+                        <div class="meta">
+                            <span class="number">📱 ${item.number}</span> 
+                            <span>| ${item.source || 'Unknown'}</span> 
+                            <span>| ${new Date(item.received_at).toLocaleTimeString()}</span>
+                        </div>
+                        <div class="otp-row">
+                            <div class="otp-code">${otpCode}</div>
+                            ${otpCode !== "Not Found" ? `<button class="copy-btn" id="${btnId}" onclick="copyCode('${otpCode}', '${btnId}')">📋 Copy</button>` : ''}
+                        </div>
+                        <div class="msg-text">💬 ${item.message}</div>
+                    `;
+                    listDiv.appendChild(card);
+                });
+            } else {
+                listDiv.innerHTML = '<p class="loading-text">No messages found. Waiting for new OTP...</p>';
+            }
+        }
+
+        // ডাটা ফিল্টার করার ফাংশন (সার্চ বক্সের জন্য)
+        function filterOtps() {
+            const searchTerm = document.getElementById('searchInput').value.trim().toLowerCase();
+            const badge = document.getElementById('status-badge');
+
+            // যদি সার্চ বক্স খালি থাকে, সব ডাটা দেখাবে
+            if (searchTerm === '') {
+                badge.innerText = `Total: ${allOtps.length}`;
+                renderOtps(allOtps);
+                return;
+            }
+
+            // নাম্বার দিয়ে ফিল্টার করা
+            const filtered = allOtps.filter(item => 
+                item.number.toLowerCase().includes(searchTerm) || 
+                (item.source && item.source.toLowerCase().includes(searchTerm))
+            );
+
+            badge.innerText = `Found: ${filtered.length}`;
+            renderOtps(filtered);
+        }
+
+        // কোড কপি করার ফাংশন
+        function copyCode(code, btnId) {
+            navigator.clipboard.writeText(code).then(() => {
+                const btn = document.getElementById(btnId);
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '✅ Copied!';
+                btn.style.backgroundColor = '#17a2b8'; 
+                
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.style.backgroundColor = '#28a745';
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy: ', err);
+                alert('Could not copy code. Please select and copy manually.');
+            });
+        }
+
+        // সার্ভার থেকে ডাটা নিয়ে আসার ফাংশন
         async function fetchOtps() {
             try {
                 const response = await fetch('/api/otps');
                 const result = await response.json();
-                const listDiv = document.getElementById('otp-list');
-                const badge = document.getElementById('status-badge');
                 
-                if (result.success && result.data.length > 0) {
-                    listDiv.innerHTML = '';
-                    badge.innerText = `Total: ${result.data.length}`;
-                    
-                    result.data.forEach(item => {
-                        const otpCode = extractOTP(item.message);
-                        const card = document.createElement('div');
-                        card.className = 'otp-card';
-                        card.innerHTML = `
-                            <div class="meta">
-                                <span class="number">📱 ${item.number}</span> 
-                                <span>| ${item.source || 'Unknown'}</span> 
-                                <span>| ${new Date(item.received_at).toLocaleTimeString()}</span>
-                                <span class="status">${item.status}</span>
-                            </div>
-                            <div class="otp-code">${otpCode}</div>
-                            <div class="meta">💬 ${item.message}</div>
-                        `;
-                        listDiv.appendChild(card);
-                    });
-                } else {
-                    listDiv.innerHTML = '<p class="loading-text">No messages found. Waiting for new OTP...</p>';
-                    badge.innerText = "Waiting";
+                if (result.success) {
+                    allOtps = result.data;
+                    filterOtps();
                 }
             } catch (error) {
                 console.error("Error fetching OTPs:", error);
             }
         }
 
+        // সার্চ বক্সে টাইপ করলে সাথে সাথে ফিল্টার হবে
+        document.getElementById('searchInput').addEventListener('input', filterOtps);
+
+        // প্রতি ৫ সেকেন্ড পর পর নতুন OTP চেক করবে
         setInterval(fetchOtps, 5000);
+        
+        // প্রথমবার লোড হলে চেক করবে
         fetchOtps();
     </script>
 </body>
