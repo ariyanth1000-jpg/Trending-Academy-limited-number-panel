@@ -1,22 +1,23 @@
-require('dotenv').config();
 const express = require('express');
 const axios = require('axios');
 const path = require('path');
 const { saveOtp, getOtps } = require('./db');
 
 const app = express();
-// Render নিজেই PORT অ্যাসাইন করে, তাই process.env.PORT ব্যবহার করা বাধ্যতামূলক
 const PORT = process.env.PORT || 3000; 
 
-const API_KEY = process.env.IVASMS_API_KEY; 
+// Render-এর Environment Variable থেকে API Key নেওয়া হচ্ছে
+const API_KEY = process.env.IVAS_KEY; 
 const API_URL = 'https://www.ivasms.com/api/v1/messages';
+// Poll Interval ডিফল্ট ৬০ সেকেন্ড (আপনার স্ক্রিনশটে 60000 আছে)
+const POLL_INTERVAL = parseInt(process.env.POLL_INTERVAL) || 60000; 
 
 app.use(express.static(path.join(__dirname, 'public')));
 
 // iVAS API থেকে নতুন OTP চেক করার ফাংশন
 async function fetchNewOtps() {
     if (!API_KEY) {
-        console.error("❌ API Key missing! Set IVASMS_API_KEY in Render Environment Variables.");
+        console.error("❌ API Key missing! Please check Environment Variables on Render.");
         return;
     }
 
@@ -41,17 +42,23 @@ async function fetchNewOtps() {
             reversedMessages.forEach(msg => {
                 saveOtp(msg); 
             });
+        } else {
+            console.log("API Response Error:", response.data);
         }
     } catch (error) {
         console.error("❌ Error fetching from iVAS API:", error.message);
+        if(error.response) {
+            console.error("Details:", error.response.data);
+        }
     }
 }
 
-// প্রতি ২০ সেকেন্ড পর পর নতুন OTP চেক করবে (API রেট লিমিট ১০/মিনিট মনে রাখবেন)
-setInterval(fetchNewOtps, 20000);
-
-// সার্ভার চালু হওয়ার সাথে সাথে একবার চেক করবে
-fetchNewOtps();
+// Polling চালু করা
+if (process.env.AUTO_POLL === 'true') {
+    setInterval(fetchNewOtps, POLL_INTERVAL);
+    fetchNewOtps(); // সার্ভার চালু হলেই একবার চেক করবে
+    console.log(`✅ Auto-polling started every ${POLL_INTERVAL / 1000} seconds.`);
+}
 
 // ফ্রন্টএন্ডের জন্য API
 app.get('/api/otps', (req, res) => {
@@ -59,7 +66,7 @@ app.get('/api/otps', (req, res) => {
     res.json({ success: true, data: otps });
 });
 
-// হেলথ চেক (Render এর জন্য)
+// মেইন পেজ
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
