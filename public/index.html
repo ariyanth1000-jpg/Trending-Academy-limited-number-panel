@@ -7,31 +7,30 @@
     <style>
         body { font-family: Arial, sans-serif; background-color: #f4f4f9; margin: 0; padding: 20px; }
         .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
-        h2 { text-align: center; color: #333; }
+        h2 { text-align: center; color: #333; display: flex; justify-content: center; align-items: center; gap: 10px;}
         .otp-card { border: 1px solid #ddd; padding: 15px; margin-bottom: 10px; border-radius: 5px; background: #fafafa; }
         .otp-code { font-size: 24px; font-weight: bold; color: #d9534f; letter-spacing: 2px; margin: 10px 0; }
         .meta { font-size: 12px; color: #777; }
         .number { font-weight: bold; color: #5bc0de; }
         .status { display: inline-block; padding: 2px 8px; background: #5cb85c; color: white; border-radius: 4px; font-size: 12px; }
-        .badge { float: right; font-size: 12px; background: #f0ad4e; color: white; padding: 3px 8px; border-radius: 10px;}
+        .badge { font-size: 12px; background: #f0ad4e; color: white; padding: 4px 10px; border-radius: 10px;}
+        .loading-text { text-align: center; color: #666; margin-top: 20px; font-style: italic;}
     </style>
 </head>
 <body>
     <div class="container">
         <h2>📩 Live OTP Panel <span id="status-badge" class="badge">Loading...</span></h2>
         <div id="otp-list">
-            <p style="text-align:center;">Loading messages...</p>
+            <p class="loading-text">Fetching messages...</p>
         </div>
     </div>
 
     <script>
-        // মেসেজ থেকে OTP বের করার ফাংশন
         function extractOTP(text) {
             const match = text.match(/\b\d{4,8}\b/g);
             return match ? match[0] : "Code Not Found";
         }
 
-        // সার্ভার থেকে ডাটা নিয়ে আসার ফাংশন
         async function fetchOtps() {
             try {
                 const response = await fetch('/api/otps');
@@ -60,14 +59,14 @@
                         listDiv.appendChild(card);
                     });
                 } else {
-                    listDiv.innerHTML = '<p style="text-align:center;">No messages found. Waiting for new OTP...</p>';
+                    listDiv.innerHTML = '<p class="loading-text">No messages found. Waiting for new OTP...</p>';
+                    badge.innerText = "Waiting";
                 }
             } catch (error) {
                 console.error("Error fetching OTPs:", error);
             }
         }
 
-        // প্রতি ৫ সেকেন্ডে নতুন OTP চেক করবে
         setInterval(fetchOtps, 5000);
         fetchOtps();
     </script>
