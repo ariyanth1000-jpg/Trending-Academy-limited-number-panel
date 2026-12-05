@@ -9,8 +9,8 @@ const PORT = process.env.PORT || 3000;
 // Render-এর Environment Variable থেকে API Key নেওয়া হচ্ছে
 const API_KEY = process.env.IVAS_KEY; 
 const API_URL = 'https://www.ivasms.com/api/v1/messages';
-// Poll Interval ডিফল্ট ৬০ সেকেন্ড (আপনার স্ক্রিনশটে 60000 আছে)
-const POLL_INTERVAL = parseInt(process.env.POLL_INTERVAL) || 60000; 
+// Poll Interval ডিফল্ট ১০ সেকেন্ড (আপনার স্ক্রিনশটে 10000 আছে)
+const POLL_INTERVAL = parseInt(process.env.POLL_INTERVAL) || 10000; 
 
 app.use(express.static(path.join(__dirname, 'public')));
 
