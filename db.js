@@ -39,7 +39,7 @@ function saveOtp(newOtp) {
 
     if (!exists) {
         otpDatabase.push(newOtp);
-        // সর্বোচ্চ ২০০টি মেসেজ রাখবে
+        // সর্বোচ্চ ১০০০টি মেসেজ রাখবে
         if (otpDatabase.length > 1000) {
             otpDatabase.shift();
         }
