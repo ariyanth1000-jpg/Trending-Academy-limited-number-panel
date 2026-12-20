@@ -54,7 +54,6 @@
         
         .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: nowrap; gap: 10px; margin-bottom: 20px;}
         
-        /* লোগো ক্লিকযোগ্য */
         h2 { 
             margin: 0; 
             color: var(--text-color); 
@@ -129,7 +128,6 @@
         
         .loading-text { text-align: center; color: var(--meta-color); margin-top: 20px; font-style: italic;}
 
-        /* Toast */
         #toast {
             visibility: hidden;
             min-width: 200px;
@@ -167,31 +165,32 @@
             background: var(--card-bg);
             color: var(--text-color);
             width: 100%;
-            max-width: 600px;
+            max-width: 500px;
             max-height: 90vh;
             overflow-y: auto;
-            border-radius: 10px;
-            padding: 18px;
+            border-radius: 12px;
+            padding: 20px;
             box-sizing: border-box;
             box-shadow: 0 8px 30px rgba(0,0,0,0.4);
             border: 1px solid var(--card-border);
+            position: relative;
         }
-        .bulk-modal h3 {
-            margin: 0 0 10px 0;
-            font-size: 1.1rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
+
         .bulk-close {
+            position: absolute;
+            top: 10px;
+            right: 14px;
             background: none;
             border: none;
-            font-size: 20px;
+            font-size: 22px;
             cursor: pointer;
             color: var(--meta-color);
             line-height: 1;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: 0.2s;
         }
-        .bulk-close:hover { color: #d9534f; }
+        .bulk-close:hover { color: #d9534f; background: rgba(217,83,79,0.1); }
 
         .bulk-textarea {
             width: 100%;
@@ -206,6 +205,7 @@
             outline: none;
             resize: vertical;
             font-family: inherit;
+            margin-top: 22px;
         }
         .bulk-textarea:focus { border-color: #5bc0de; box-shadow: 0 0 5px rgba(91, 192, 222, 0.5); }
 
@@ -242,55 +242,24 @@
         }
         .bulk-clear-btn:hover { background: var(--search-border); }
 
-        .bulk-result-info {
-            margin-top: 15px;
-            font-size: 14px;
-            font-weight: bold;
-            color: var(--meta-color);
-            text-align: center;
-            line-height: 1.5;
-        }
-
-        .bulk-matches {
-            margin-top: 10px;
-        }
-        .bulk-match-item {
-            border: 1px solid var(--card-border);
+        /* Result box - only shows the two lines */
+        .bulk-result-box {
+            display: none;
+            margin-top: 16px;
+            padding: 16px;
             border-radius: 8px;
-            padding: 10px 12px;
-            margin-bottom: 10px;
-            background: var(--card-bg);
-        }
-        .bulk-match-number {
-            font-weight: bold;
-            color: var(--number-color);
-            font-size: 15px;
-            cursor: pointer;
-            padding: 4px 8px;
-            border-radius: 4px;
-            background: rgba(0,123,255,0.1);
-            display: inline-block;
-            margin-bottom: 8px;
-        }
-        .bulk-match-number:hover { background: rgba(0,123,255,0.2); }
-        .bulk-match-otp {
-            font-size: 22px;
-            font-weight: bold;
-            color: var(--otp-color);
-            letter-spacing: 2px;
-            margin-bottom: 8px;
-        }
-        .bulk-match-msg {
-            font-size: 13px;
-            color: var(--msg-text);
             background: var(--msg-bg);
-            padding: 8px;
-            border-radius: 5px;
-            border: 1px dashed var(--msg-border);
-            word-break: break-all;
-            cursor: pointer;
+            border: 1px solid var(--card-border);
+            text-align: center;
         }
-        .bulk-match-msg:hover { border-color: #5bc0de; }
+        .bulk-result-box.show { display: block; }
+        .bulk-result-line {
+            font-size: 20px;
+            font-weight: bold;
+            margin: 6px 0;
+        }
+        .bulk-result-line.num { color: var(--number-color); }
+        .bulk-result-line.rep { color: #28a745; }
 
         @media (max-width: 480px) {
             .container { padding: 15px; }
@@ -300,6 +269,7 @@
             .copy-btn { padding: 6px 10px; font-size: 13px; }
             .msg-text { font-size: 13px; }
             .bulk-textarea { min-height: 150px; font-size: 15px; }
+            .bulk-result-line { font-size: 18px; }
         }
     </style>
 </head>
@@ -307,7 +277,6 @@
 
     <div class="container">
         <div class="header">
-            <!-- লোগোতে ক্লিক করলে Bulk Report Check মোডাল খুলবে -->
             <h2 id="logoBtn" title="Click to open Bulk Report Check">🛡️ TA Live System</h2>
             <div style="display: flex; align-items: center; gap: 10px;">
                 <span id="status-badge" class="badge">Loading...</span>
@@ -328,20 +297,16 @@
     <!-- ===== Floating Bulk Report Modal ===== -->
     <div class="bulk-overlay" id="bulkOverlay">
         <div class="bulk-modal">
-            <h3>
-                📊 Bulk Report Check
-                <button class="bulk-close" id="bulkClose" title="Close">✕</button>
-            </h3>
-            <p style="font-size:13px; color:var(--meta-color); margin:0 0 8px 0;">
-                Enter multiple numbers (one per line, or separated by comma/space)
-            </p>
-            <textarea id="bulkTextarea" class="bulk-textarea" placeholder="01712345678&#10;01812345678&#10;01912345678"></textarea>
+            <button class="bulk-close" id="bulkClose" title="Close">✕</button>
+            <textarea id="bulkTextarea" class="bulk-textarea" placeholder="Enter numbers (one per line or comma/space separated)"></textarea>
             <div class="bulk-actions">
                 <button class="bulk-search-btn" id="bulkSearchBtn">🔍 Search Matches</button>
                 <button class="bulk-clear-btn" id="bulkClearBtn">Clear</button>
             </div>
-            <div class="bulk-result-info" id="bulkResultInfo"></div>
-            <div class="bulk-matches" id="bulkMatches"></div>
+            <div class="bulk-result-box" id="bulkResultBox">
+                <div class="bulk-result-line num" id="bulkNumLine"></div>
+                <div class="bulk-result-line rep" id="bulkRepLine"></div>
+            </div>
         </div>
     </div>
 
@@ -359,8 +324,39 @@
         const bulkTextarea = document.getElementById('bulkTextarea');
         const bulkSearchBtn = document.getElementById('bulkSearchBtn');
         const bulkClearBtn = document.getElementById('bulkClearBtn');
-        const bulkResultInfo = document.getElementById('bulkResultInfo');
-        const bulkMatches = document.getElementById('bulkMatches');
+        const bulkResultBox = document.getElementById('bulkResultBox');
+        const bulkNumLine = document.getElementById('bulkNumLine');
+        const bulkRepLine = document.getElementById('bulkRepLine');
+
+        // Auto close timer (1 minute)
+        let bulkAutoCloseTimer = null;
+
+        function startBulkAutoClose() {
+            clearBulkAutoClose();
+            bulkAutoCloseTimer = setTimeout(() => {
+                closeBulkModal();
+            }, 60000); // 1 minute
+        }
+        function clearBulkAutoClose() {
+            if (bulkAutoCloseTimer) {
+                clearTimeout(bulkAutoCloseTimer);
+                bulkAutoCloseTimer = null;
+            }
+        }
+
+        function openBulkModal() {
+            bulkOverlay.classList.add('open');
+            bulkTextarea.focus();
+            startBulkAutoClose();
+        }
+        function closeBulkModal() {
+            bulkOverlay.classList.remove('open');
+            clearBulkAutoClose();
+            // reset result
+            bulkResultBox.classList.remove('show');
+            bulkNumLine.innerText = '';
+            bulkRepLine.innerText = '';
+        }
 
         if (localStorage.getItem('theme') === 'dark') {
             document.body.classList.add('dark-mode');
@@ -510,25 +506,22 @@
 
         searchInput.addEventListener('input', filterOtps);
 
-        // ===== Bulk Report Check: open on logo click =====
-        logoBtn.addEventListener('click', () => {
-            bulkOverlay.classList.add('open');
-            bulkTextarea.focus();
-        });
+        // ===== Bulk Report Check =====
+        logoBtn.addEventListener('click', openBulkModal);
 
-        bulkClose.addEventListener('click', () => {
-            bulkOverlay.classList.remove('open');
-        });
+        bulkClose.addEventListener('click', closeBulkModal);
 
         bulkOverlay.addEventListener('click', (e) => {
-            if (e.target === bulkOverlay) bulkOverlay.classList.remove('open');
+            if (e.target === bulkOverlay) closeBulkModal();
         });
 
         bulkClearBtn.addEventListener('click', () => {
             bulkTextarea.value = '';
-            bulkResultInfo.innerText = '';
-            bulkMatches.innerHTML = '';
+            bulkResultBox.classList.remove('show');
+            bulkNumLine.innerText = '';
+            bulkRepLine.innerText = '';
             bulkTextarea.focus();
+            startBulkAutoClose(); // restart timer on activity
         });
 
         bulkSearchBtn.addEventListener('click', () => {
@@ -536,8 +529,9 @@
             const numbers = raw.split(/[\s,;\n]+/).map(s => s.trim()).filter(Boolean);
 
             if (numbers.length === 0) {
-                bulkResultInfo.innerText = '⚠️ No numbers entered.';
-                bulkMatches.innerHTML = '';
+                bulkResultBox.classList.add('show');
+                bulkNumLine.innerText = '🔢 Number : 0';
+                bulkRepLine.innerText = '✅ Report : 0';
                 return;
             }
 
@@ -557,36 +551,13 @@
                 });
             });
 
-            const uniqueMatchedNumbers = new Set(matchedItems.map(i => i.number));
+            // Only show the two lines
+            bulkResultBox.classList.add('show');
+            bulkNumLine.innerText = `🔢 Number : ${numbers.length}`;
+            bulkRepLine.innerText = `✅ Report : ${matchedItems.length}`;
 
-            bulkResultInfo.innerText = `✅ Total numbers entered: ${numbers.length} | Matched reports: ${matchedItems.length} (${uniqueMatchedNumbers.size} unique numbers)`;
-
-            if (matchedItems.length === 0) {
-                bulkMatches.innerHTML = '<p class="loading-text">No matches found.</p>';
-                return;
-            }
-
-            bulkMatches.innerHTML = '';
-            matchedItems.forEach(item => {
-                const otpCode = extractOTP(item.message);
-                const div = document.createElement('div');
-                div.className = 'bulk-match-item';
-
-                const safeFullMessage = item.message.replace(/'/g, "\\'").replace(/"/g, '&quot;');
-                const timeStr = new Date(item.received_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
-
-                div.innerHTML = `
-                    <div class="bulk-match-number" onclick="copyTextToClipboard('${item.number}')" title="Click to copy number">
-                        ✆ ${item.number} | ${timeStr}
-                    </div>
-                    <div class="bulk-match-otp">${otpCode}</div>
-                    ${otpCode !== "Not Found" ? `<button class="copy-btn" onclick="copyTextToClipboard('${otpCode}')">📋 Copy OTP</button>` : ''}
-                    <div class="bulk-match-msg" style="margin-top:8px;" onclick="copyTextToClipboard('${safeFullMessage}')" title="Click to copy full message">
-                        💬 ${item.message}
-                    </div>
-                `;
-                bulkMatches.appendChild(div);
-            });
+            // restart 1-minute auto close timer on search
+            startBulkAutoClose();
         });
 
         setInterval(fetchOtps, 5000);
