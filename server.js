@@ -30,7 +30,7 @@ async function fetchNewOtps() {
             },
             params: {
                 start_date: today,
-                per_page: 50
+                per_page: 1000
             }
         });
 
