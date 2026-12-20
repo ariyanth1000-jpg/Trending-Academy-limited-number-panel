@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TA Live System</title>
     <style>
-        /* Theme variables */
         :root {
             --bg-color: #f4f4f9;
             --text-color: #333;
@@ -54,7 +53,21 @@
         .container { max-width: 800px; margin: auto; background: var(--card-bg); padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); transition: background-color 0.3s; }
         
         .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: nowrap; gap: 10px; margin-bottom: 20px;}
-        h2 { margin: 0; color: var(--text-color); display: flex; align-items: center; gap: 8px; font-size: 1.3rem; white-space: nowrap;}
+        
+        /* লোগো ক্লিকযোগ্য */
+        h2 { 
+            margin: 0; 
+            color: var(--text-color); 
+            display: flex; 
+            align-items: center; 
+            gap: 8px; 
+            font-size: 1.3rem; 
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+            transition: opacity 0.2s;
+        }
+        h2:hover { opacity: 0.75; }
         
         .badge { font-size: 12px; background: #f0ad4e; color: white; padding: 4px 10px; border-radius: 20px; font-weight: bold; white-space: nowrap;}
         
@@ -135,32 +148,6 @@
             transition: opacity 0.3s, bottom 0.3s;
         }
         #toast.show { visibility: visible; opacity: 1; bottom: 50px; }
-
-        /* ===== Bulk Report Check Button (at bottom) ===== */
-        .bulk-report-btn-wrap {
-            display: flex;
-            justify-content: center;
-            margin-top: 25px;
-            padding-top: 20px;
-            border-top: 1px solid var(--card-border);
-        }
-        .bulk-report-btn {
-            background: var(--btn-bg);
-            color: var(--btn-text);
-            border: none;
-            padding: 14px 28px;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.2s;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            box-shadow: 0 3px 8px rgba(0,0,0,0.15);
-        }
-        .bulk-report-btn:hover { opacity: 0.9; transform: translateY(-1px); }
-        .bulk-report-btn:active { transform: scale(0.97); }
 
         /* ===== Floating Bulk Report Modal ===== */
         .bulk-overlay {
@@ -313,7 +300,6 @@
             .copy-btn { padding: 6px 10px; font-size: 13px; }
             .msg-text { font-size: 13px; }
             .bulk-textarea { min-height: 150px; font-size: 15px; }
-            .bulk-report-btn { padding: 12px 20px; font-size: 15px; }
         }
     </style>
 </head>
@@ -321,7 +307,8 @@
 
     <div class="container">
         <div class="header">
-            <h2>🛡️ TA Live System</h2>
+            <!-- লোগোতে ক্লিক করলে Bulk Report Check মোডাল খুলবে -->
+            <h2 id="logoBtn" title="Click to open Bulk Report Check">🛡️ TA Live System</h2>
             <div style="display: flex; align-items: center; gap: 10px;">
                 <span id="status-badge" class="badge">Loading...</span>
                 <button class="theme-btn" id="themeToggle" title="Toggle Theme">🌙</button>
@@ -335,11 +322,6 @@
 
         <div id="otp-list">
             <p class="loading-text">Fetching messages...</p>
-        </div>
-
-        <!-- Bulk Report Check Button at bottom -->
-        <div class="bulk-report-btn-wrap">
-            <button class="bulk-report-btn" id="bulkBtn">📊 Bulk Report Check</button>
         </div>
     </div>
 
@@ -371,7 +353,7 @@
         const searchInput = document.getElementById('searchInput');
         const clearBtn = document.getElementById('clearBtn');
 
-        const bulkBtn = document.getElementById('bulkBtn');
+        const logoBtn = document.getElementById('logoBtn');
         const bulkOverlay = document.getElementById('bulkOverlay');
         const bulkClose = document.getElementById('bulkClose');
         const bulkTextarea = document.getElementById('bulkTextarea');
@@ -528,8 +510,8 @@
 
         searchInput.addEventListener('input', filterOtps);
 
-        // ===== Bulk Report Check logic =====
-        bulkBtn.addEventListener('click', () => {
+        // ===== Bulk Report Check: open on logo click =====
+        logoBtn.addEventListener('click', () => {
             bulkOverlay.classList.add('open');
             bulkTextarea.focus();
         });
