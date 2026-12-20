@@ -242,7 +242,6 @@
         }
         .bulk-clear-btn:hover { background: var(--search-border); }
 
-        /* Result box - only shows the two lines */
         .bulk-result-box {
             display: none;
             margin-top: 16px;
@@ -352,7 +351,6 @@
         function closeBulkModal() {
             bulkOverlay.classList.remove('open');
             clearBulkAutoClose();
-            // reset result
             bulkResultBox.classList.remove('show');
             bulkNumLine.innerText = '';
             bulkRepLine.innerText = '';
@@ -521,7 +519,7 @@
             bulkNumLine.innerText = '';
             bulkRepLine.innerText = '';
             bulkTextarea.focus();
-            startBulkAutoClose(); // restart timer on activity
+            startBulkAutoClose();
         });
 
         bulkSearchBtn.addEventListener('click', () => {
@@ -535,28 +533,21 @@
                 return;
             }
 
-            const matchedItems = [];
-            const seen = new Set();
+            let totalReports = 0;
 
             numbers.forEach(num => {
                 const q = num.toLowerCase();
                 allOtps.forEach(item => {
-                    if (item.number.toLowerCase().includes(q)) {
-                        const key = item.number + '|' + item.received_at + '|' + item.message;
-                        if (!seen.has(key)) {
-                            seen.add(key);
-                            matchedItems.push(item);
-                        }
+                    if (item.number.toLowerCase() === q) {   // exact match
+                        totalReports++;
                     }
                 });
             });
 
-            // Only show the two lines
             bulkResultBox.classList.add('show');
             bulkNumLine.innerText = `🔢 Number : ${numbers.length}`;
-            bulkRepLine.innerText = `✅ Report : ${matchedItems.length}`;
+            bulkRepLine.innerText = `✅ Report : ${totalReports}`;
 
-            // restart 1-minute auto close timer on search
             startBulkAutoClose();
         });
 
